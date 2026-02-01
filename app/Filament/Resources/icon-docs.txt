@@ -1,0 +1,5 @@
+star
+tag
+shopping-bag
+shopping-cart
+gift
