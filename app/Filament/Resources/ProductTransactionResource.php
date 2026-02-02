@@ -3,41 +3,33 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ProductTransactionResource\Pages;
-use App\Filament\Resources\ProductTransactionResource\RelationManagers;
 use App\Models\Product;
 use App\Models\ProductSize;
 use App\Models\ProductTransaction;
 use App\Models\PromoCode;
 use Filament\Forms;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Section;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
+use Filament\Forms\Set;
+// Reactive
 use Filament\Resources\Resource;
 use Filament\Tables;
+use Filament\Tables\Actions\Action;
+// UI Forms
+use Filament\Tables\Actions\DeleteAction;
+use Filament\Tables\Actions\EditAction;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
-
-use Filament\Forms\Set;
-
-// Reactive
-use Filament\Tables\Actions\Action;
-
-use Filament\Tables\Actions\EditAction;
-use Filament\Tables\Actions\DeleteAction;
-// UI Forms
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Section;
-use Filament\Forms\Components\Toggle;
-use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Select;
-
 // UI Tables
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Columns\ImageColumn;
-use Filament\Tables\Columns\BooleanColumn;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
 class ProductTransactionResource extends Resource
 {
@@ -94,9 +86,9 @@ class ProductTransactionResource extends Resource
                             ->reactive() // This data reactive as well based on product_id selected
                             ->required()
                             ->helperText(function (Get $get) {
-                                $products = Product::find($get('product_id')); //set cat based on product_id
+                                $products = Product::find($get('product_id')); // set cat based on product_id
 
-                                if (!$products) {
+                                if (! $products) {
                                     return 'Select Product First';
                                 }
 
@@ -108,35 +100,44 @@ class ProductTransactionResource extends Resource
                             })
                             ->rule(function (Get $get, ?ProductTransaction $record) {
                                 return function (string $attribute, $value, $fail) use ($get, $record) {
+                                    // GET Product_Id that related to stock
                                     $products = Product::find($get('product_id'));
 
-
+                                    // CurrentQty is to check is the quantity 0 or not
                                     $currentQty = $record?->quantity ?? 0;
+                                    // Is available
                                     $available = $products->stock + $currentQty;
 
+                                    // if quantity is better than stock, the stock is available
                                     if ($value > $available) {
                                         $fail("Current Stock is {$available}");
                                     }
                                 };
                             })
                             ->afterStateUpdated(function (Get $get, Set $set, ?ProductTransaction $record) {
+                                // Find stock based on product_id
                                 $product = Product::find($get('product_id'));
 
-                                if (!$product) {
+                                if (! $product) {
                                     return;
                                 }
 
+                                // Check Current Quantity is it zero or not
                                 $currentQty = $record?->quantity ?? 0;
+                                // check the is_available that get stock + currentQty (this function to show for edit and post only)
                                 $available = $product->stock + $currentQty;
-
+                                // Example as first record i assume we have 15 stock and on created i make quantity 4
+                                // And on this logic if created the stock from product is decrement by 4
+                                // Continue to that, if we assume we want edit, the stock show on select button is 15-4 = 11
+                                // And then if we want back or increase the quantity to 15 we can cuz we already check the stock and currentQty is count as one onf stock
                                 $qty = min((int) $get('quantity'), $available);
                                 $set('quantity', $qty);
 
                                 $price = (int) preg_replace('/[^0-9]/', '', $product->price);
                                 $subtotal = $price * $qty;
 
-                                $set('sub_total_amount', $subtotal);
-                                $set('grand_total_amount', $subtotal);
+                                $set('sub_total_amount', $subtotal); // set Subtotal
+                                $set('grand_total_amount', $subtotal); // set GrandTotal
                             }),
 
                         Select::make('product_size')
@@ -144,25 +145,25 @@ class ProductTransactionResource extends Resource
                             ->options(function (Get $get) {
                                 $productId = $get('product_id'); // GET Product ID based on selected product
 
-                                if (!$productId) {
+                                if (! $productId) {
                                     return [];
                                 }
+
                                 return ProductSize::where('product_id', $productId)->pluck('size', 'size');
                             })
                             ->required()
                             ->reactive()
-                            ->disabled(fn(Get $get) => !$get('product_id')), // Disable Cuz it defined already from product table
+                            ->disabled(fn (Get $get) => ! $get('product_id')), // Disable Cuz it defined already from product table
                         TextInput::make('sub_total_amount')
-                            ->readOnly()
-                            ->dehydrated()
+                            ->readOnly() // / Only Read Can't Edited
+                            ->dehydrated() // Will Insert
                             ->prefix('Rp'),
 
                         TextInput::make('grand_total_amount')
-                            ->readOnly()
-                            ->dehydrated()
+                            ->readOnly() // Only Read cant edited
+                            ->dehydrated() // Will Insert
                             ->prefix('Rp'),
                     ]),
-
 
                 // User Forms
                 Section::make('User Identity')
@@ -187,7 +188,7 @@ class ProductTransactionResource extends Resource
                             ->numeric()
                             ->required(),
                         TextInput::make('address')
-                            ->required()
+                            ->required(),
                     ]),
                 Section::make('Payment & Transaction')
                     ->columns(2)
@@ -197,7 +198,7 @@ class ProductTransactionResource extends Resource
                             ->label('Booking Transaction ID')
                             ->required()
                             ->unique(ignoreRecord: true)
-                            ->default(fn() => 'TRX-' . strtoupper(\Str::random(8))),
+                            ->default(fn () => 'TRX-'.strtoupper(Str::random(8))),
 
                         Select::make('promo_code_id')
                             ->relationship('promoCode', 'code')
@@ -209,19 +210,23 @@ class ProductTransactionResource extends Resource
 
                                 $subTotal = (int) $get('sub_total_amount');
 
-                                if (!$state) {
+                                if (! $state) {
                                     // if Promo Deleted
                                     $set('grand_total_amount', $subTotal);
+
                                     return;
                                 }
 
+                                // Promo Find by id of product
                                 $promo = PromoCode::find($state);
 
+                                // if promo is available
                                 if ($promo) {
+                                    // set the discount by code
                                     $discount = (int) $promo->discount_amount;
-
+                                    // and change the state of grandTotal that borrow from subTotal and decrement it by discount
                                     $grandTotal = max(0, $subTotal - $discount);
-
+                                    // Set Final Grand Total Amount
                                     $set('grand_total_amount', $grandTotal);
                                 }
                             }),
@@ -230,9 +235,9 @@ class ProductTransactionResource extends Resource
                             ->label('Payment Proof')
                             ->image()
                             ->directory('payment-proofs')
-                            ->imagePreviewHeight('200')
-                            ->maxSize(2048)
-                            ->required()
+                            ->imagePreviewHeight('200') // Preview Height just for style
+                            ->maxSize(2048) // Max File Size
+                            ->required() // Required for submit
                             ->columnSpanFull(),
 
                         Toggle::make('is_paid')
@@ -259,63 +264,73 @@ class ProductTransactionResource extends Resource
 
                 TextColumn::make('grand_total_amount')
                     ->money('idr')
+                    // if it contain promoCode && the value is 0 it will set free
+                    // like example the promo code contain discount 150000,
+                    // And the product total is 10000 so it equal to free, cuz it exceeded
                     ->getStateUsing(
-                        fn($record) =>
-                        $record->promoCode && $record->grand_total_amount == 0
+                        fn ($record) => $record->promoCode && $record->grand_total_amount == 0
                         ? 'FREE'
-                        : 'Rp ' . number_format($record->grand_total_amount, 0, ',', '.')
-                    )
-                ,
+                        : 'Rp '.number_format($record->grand_total_amount, 0, ',', '.')
+                    ),
                 TextColumn::make('promoCode.discount_amount')
                     ->prefix('Rp ')
 
                     ->label('Promo')
-                    ->getStateUsing(fn($record) => $record->promoCode?->discount_amount ?? 'No Promo')
-                ,
+                    ->getStateUsing(fn ($record) => $record->promoCode?->discount_amount ?? 'No Promo'),
 
                 TextColumn::make('is_paid')
                     ->label('Payment')
                     ->badge()
-                    ->color(fn(bool $state) => $state ? 'success' : 'warning')
-                    ->formatStateUsing(fn(bool $state) => $state ? 'PAID' : 'PENDING'),
+                    ->color(fn (bool $state) => $state ? 'success' : 'warning')
+                    ->formatStateUsing(fn (bool $state) => $state ? 'PAID' : 'PENDING'),
             ])
             ->filters([
                 //
                 Filter::make('Date')
                     ->form([
+                        // From Which Date
                         DatePicker::make('c_from')
-                        ->label('From')
-                        ,
+                            ->label('From'),
+                        // Until Which Date
                         DatePicker::make('c_until')
-                        ->label('Until')
-                        ,
-
+                            ->label('Until'),
 
                     ])
                     ->query(function (Builder $query, array $data): Builder {
                         return $query
-                            ->when($data['c_from'], fn($q, $date) => $q->whereDate('created_at', '>=', $date))
-                            ->when($data['c_until'], fn($q, $date) => $q->whereDate('created_at', '<=', $date));
-                    })
+                            ->when($data['c_from'], fn ($q, $date) => $q->whereDate('created_at', '>=', $date))
+                            ->when($data['c_until'], fn ($q, $date) => $q->whereDate('created_at', '<=', $date));
+                    }),
             ])
             ->actions([
-                EditAction::make()->visible(fn(ProductTransaction $record) => !$record->is_paid),
+                EditAction::make()->visible(fn (ProductTransaction $record) => ! $record->is_paid),
                 DeleteAction::make()
-                    ->visible(fn(ProductTransaction $record) => !$record->is_paid)
+                // Visible if paid is pending
+                    ->visible(fn (ProductTransaction $record) => ! $record->is_paid)
+                    // On Delete find productTransaction by product_id and then increase the quantity
+                    // from this transaction a
                     ->action(function (ProductTransaction $record) {
                         $product = Product::find($record->product_id);
 
                         if ($product) {
+                            // Increase the stock product based on currentQuantity
                             $product->increment('stock', $record->quantity);
                         }
 
+                        // Then Delete
+
                         $record->delete();
                     }),
+
+                    // Confirm is it paid or not
                 Action::make('approve')
-                    ->label("Approve")
+                    ->label('Approve')
                     ->color('Success')
-                    ->visible(fn(ProductTransaction $record) => !$record->is_paid)
+                    // Visible if is_paid is pending
+                    ->visible(fn (ProductTransaction $record) => ! $record->is_paid)
                     ->requiresConfirmation()
+
+                    // Change the state of is_paid from false == pending and to true == paid
                     ->action(function (ProductTransaction $record) {
                         $record->update([
                             'is_paid' => true,
