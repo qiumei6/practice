@@ -9,6 +9,7 @@ use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
+use Filament\Tables\Actions\RestoreAction;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
@@ -27,6 +28,16 @@ use Filament\Tables\Columns\ImageColumn;
 // Actions
 use Filament\Tables\Actions\EditAction;
 use Filament\Tables\Actions\DeleteAction;
+
+// Actions Bulk
+use Filament\Tables\Actions\BulkActionGroup;
+use Filament\Tables\Actions\DeleteBulkAction;
+use Filament\Tables\Actions\RestoreBulkAction;
+
+// Filter
+use Filament\Tables\Filters\TrashedFilter;
+
+
 
 class BrandResource extends Resource
 {
@@ -64,14 +75,17 @@ class BrandResource extends Resource
             ])
             ->filters([
                 //
+                TrashedFilter::make()
             ])
             ->actions([
                 EditAction::make(),
+                RestoreAction::make(),
                 DeleteAction::make()
             ])
             ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                    RestoreBulkAction::make()
                 ]),
             ]);
     }

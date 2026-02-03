@@ -9,9 +9,11 @@ use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Filament\Tables\Actions\RestoreAction;
 
 
 
@@ -29,11 +31,18 @@ use Filament\Tables\Columns\ImageColumn; // Show Image Table
 // Actions
 use Filament\Tables\Actions\DeleteAction;
 use Filament\Tables\Actions\EditAction;
+
+// Bulk Actions
+use Filament\Tables\Actions\BulkActionGroup;
+use Filament\Tables\Actions\DeleteBulkAction;
+use Filament\Tables\Actions\RestoreBulkAction;
 class CategoryResource extends Resource
 {
     protected static ?string $model = Category::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-tag';
+
+
 
     public static function form(Form $form): Form
     {
@@ -66,14 +75,17 @@ class CategoryResource extends Resource
             ])
             ->filters([
                 //
+                TrashedFilter::make()
             ])
             ->actions([
                 EditAction::make(), // Edit Action
+                RestoreAction::make(),
                 DeleteAction::make(), // Delete Action
             ])
             ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                    RestoreBulkAction::make()
                 ]),
             ]);
     }

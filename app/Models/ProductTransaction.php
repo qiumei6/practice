@@ -13,7 +13,7 @@ class ProductTransaction extends Model
 
     protected $guarded = [];
 
-    // Generated UID With Length 10
+    // Generated UUID With Length 10
     public static function generateUniqueTrxId()
     {
         do {

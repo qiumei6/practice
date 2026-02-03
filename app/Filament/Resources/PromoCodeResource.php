@@ -9,6 +9,7 @@ use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
@@ -21,7 +22,14 @@ use Filament\Forms\Components\Section;
 // Table UI
 use Filament\Tables\Columns\TextColumn;
 // Actions
+use Filament\Tables\Actions\DeleteAction;
+use Filament\Tables\Actions\EditAction;
+use Filament\Tables\Actions\RestoreAction;
 
+// Bulk Actions
+use Filament\Tables\Actions\BulkActionGroup;
+use Filament\Tables\Actions\RestoreBulkAction;
+use Filament\Tables\Actions\DeleteBulkAction;
 // Filter
 
 
@@ -61,13 +69,17 @@ class PromoCodeResource extends Resource
             ])
             ->filters([
                 //
+                TrashedFilter::make()
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
+                EditAction::make(),
+                DeleteAction::make(),
+                RestoreAction::make()
             ])
             ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                    RestoreBulkAction::make(),
                 ]),
             ]);
     }

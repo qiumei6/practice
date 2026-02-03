@@ -4,7 +4,9 @@ namespace App\Filament\Resources\ProductTransactionResource\Pages;
 
 use App\Filament\Resources\ProductTransactionResource;
 use App\Models\Product;
+use App\Models\ProductTransaction;
 use Filament\Actions;
+use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 
@@ -15,20 +17,24 @@ class EditProductTransaction extends EditRecord
 protected function getHeaderActions(): array
 {
     return [
-        Actions\DeleteAction::make()
-            ->action(function () {
-                $transaction = $this->record;
+        DeleteAction::make()
+                    // Visible if paid is pending
+                    ->visible(fn(ProductTransaction $record) => !$record->is_paid)
+                    // On Delete find productTransaction by product_id and then increase the quantity
+                    // from this transaction a
+                    ->action(function (ProductTransaction $record) {
+                        $product = Product::find($record->product_id);
 
+                        if ($product) {
+                            // Increase the stock product based on currentQuantity
+                            $product->increment('stock', $record->quantity);
+                        }
 
-                $product = Product::find($transaction->product_id);
+                        // Then Delete
 
-                if ($product) {
-                    $product->increment('stock', $transaction->quantity);
-                }
+                        $record->delete();
+                    }),
 
-                // IMPORTANT: manually delete
-                $transaction->delete();
-            }),
     ];
 }
 

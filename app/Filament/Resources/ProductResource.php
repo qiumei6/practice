@@ -11,6 +11,8 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 
+use Filament\Tables\Actions\RestoreAction;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
@@ -37,6 +39,11 @@ use Filament\Tables\Actions\EditAction;
 
 // Filter
 use Filament\Tables\Filters\Filter;
+
+// Actions Bulk
+use Filament\Tables\Actions\BulkActionGroup;
+use Filament\Tables\Actions\DeleteBulkAction;
+use Filament\Tables\Actions\RestoreBulkAction;
 
 class ProductResource extends Resource
 {
@@ -175,6 +182,7 @@ class ProductResource extends Resource
                 BooleanColumn::make('is_popular')
             ])
             ->filters([
+                TrashedFilter::make(),
                 Filter::make('price')
                     ->form(
                         [
@@ -221,11 +229,13 @@ class ProductResource extends Resource
             ])
             ->actions([
                 EditAction::make(),
+                RestoreAction::make(),
                 DeleteAction::make(),
             ])
             ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                    RestoreBulkAction::make()
                 ]),
             ]);
     }
