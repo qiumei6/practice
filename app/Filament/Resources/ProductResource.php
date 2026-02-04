@@ -67,8 +67,8 @@ class ProductResource extends Resource
                             Select::make('category_id') // Row Products Get category_id
                                 ->relationship('categories', 'name') // From Tables Categories with row name
                                 ->required(),
-                            Select::make('brand_id')
-                                ->relationship('brands', 'name')
+                            Select::make('brand_id') // Row Products Get brands_id
+                                ->relationship('brands', 'name') // From Tables Brands with row name
                                 ->required(),
                         ]
                     ),
@@ -131,15 +131,15 @@ class ProductResource extends Resource
                     ->columns(3)
                     ->schema([
                         TextInput::make('price')
-                            ->placeholder('Enter Price')
-                            ->numeric()
+                            ->placeholder('Enter Price') // Show the value or dummy label inside of Input
+                            ->numeric() // Only Receive Numeric
                             ->prefix('Rp')
-                            ->required(),
+                            ->required(), // Must Filled
 
-                        TextInput::make('stock')
+                        TextInput::make('stock') // Stock
                             ->placeholder("Enter Stock")
-                            ->numeric()
-                            ->required(),
+                            ->numeric() // Only Receive Numeric
+                            ->required(), // Must Filled
 
                         Toggle::make('is_popular')
 
@@ -170,16 +170,19 @@ class ProductResource extends Resource
                             ->join(', ')
                             ?: '-';
                     }),
+                // Get Sizes
                 TextColumn::make('sizes')
                     ->label('Sizes')
+                    // get Relationship sizes then get the size to show the data
                     ->getStateUsing(function (Product $record) {
                         return $record->sizes() ? $record->sizes->pluck('size')->join(', ') : "-";
                     }),
+                // Get STock
                 TextColumn::make('stock')
                     ->suffix('pcs'),
 
-                ImageColumn::make('thumbnail'),
-                BooleanColumn::make('is_popular')
+                ImageColumn::make('thumbnail'), // Thumbnail
+                BooleanColumn::make('is_popular') // Is Popular
             ])
             ->filters([
                 TrashedFilter::make(),

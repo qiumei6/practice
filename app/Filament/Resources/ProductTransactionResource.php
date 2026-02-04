@@ -42,6 +42,7 @@ class ProductTransactionResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-shopping-cart';
 
+    // Every Method Triggered
     protected static function booted()
     {
         static::created(function ($transaction) {
@@ -202,14 +203,18 @@ class ProductTransactionResource extends Resource
                             TextInput::make('booking_trx_id')
                                 ->label('Booking Transaction ID')
                                 ->disabled()
-                                ->dehydrated(true)
+                                ->dehydrated(true) // The Data Still STored To Database
                                 ->required()
                                 ->unique(ignoreRecord: true)
+                                // if Trx ID Loaded
                                 ->afterStateHydrated(function ($state, $set) {
+                                    // if still blank
                                     if (blank($state)) {
+                                        // Set UUID
                                         $set('booking_trx_id', 'TRX-' . strtoupper(Str::random(8)));
                                     }
                                 })
+                                // By Default Set Generated UUID
                                 ->default(fn() => 'TRX-' . strtoupper(Str::random(8))),
 
                             Select::make('promo_code_id')
@@ -218,6 +223,7 @@ class ProductTransactionResource extends Resource
                                 ->preload()
                                 ->nullable()
                                 ->reactive()
+                                // If Promo exist
                                 ->afterStateUpdated(function ($state, Get $get, Set $set) {
 
                                     $subTotal = (int) $get('sub_total_amount');
@@ -229,7 +235,7 @@ class ProductTransactionResource extends Resource
                                         return;
                                     }
 
-                                    // Promo Find by id of product
+                                    //  Find promo by selected promo_code_id
                                     $promo = PromoCode::find($state);
 
                                     // if promo is available
@@ -263,7 +269,7 @@ class ProductTransactionResource extends Resource
                         ])
 
                 ])
-             ->columnSpanFull()
+                    ->columnSpanFull()
                 ,
 
 

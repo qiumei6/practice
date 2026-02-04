@@ -57,7 +57,7 @@ class CategoryResource extends Resource
                             ->required(), // Must
                         FileUpload::make('icon')
                             ->placeholder("Upload Icon Categories")
-                            ->maxSize(1024) // Maximal Size 1mb / 1024kb
+                            ->maxSize(1024) // Maximum Size 1mb / 1024kb
                             ->directory('categories')
                             ->required()
                     ])

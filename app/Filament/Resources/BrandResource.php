@@ -74,18 +74,18 @@ class BrandResource extends Resource
                 ImageColumn::make('logo')
             ])
             ->filters([
-                //
+                //Filter That Been Deleted
                 TrashedFilter::make()
             ])
             ->actions([
-                EditAction::make(),
-                RestoreAction::make(),
-                DeleteAction::make()
+                EditAction::make(), // Edit Actions
+                RestoreAction::make(), // Restore Data Actions
+                DeleteAction::make() // Delete Actions
             ])
             ->bulkActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                    RestoreBulkAction::make()
+                    DeleteBulkAction::make(), // Delete Bulk or Based On Selected Data Action
+                    RestoreBulkAction::make() // Restore Bulk or Based On Selected Data Action
                 ]),
             ]);
     }
