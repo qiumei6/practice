@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\PromoCodeResource\Pages;
 use App\Filament\Resources\PromoCodeResource\RelationManagers;
 use App\Models\PromoCode;
+use App\Support\FilamentAuth;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -39,6 +40,15 @@ class PromoCodeResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-gift';
 
+    public static function canViewAny(): bool
+    {
+        return FilamentAuth::isAdmin();
+    }
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return FilamentAuth::isAdmin();
+    }
     public static function form(Form $form): Form
     {
         return $form

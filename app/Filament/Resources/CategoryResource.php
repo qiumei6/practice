@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\CategoryResource\Pages;
 use App\Filament\Resources\CategoryResource\RelationManagers;
 use App\Models\Category;
+use App\Support\FilamentAuth;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -38,6 +39,17 @@ use Filament\Tables\Actions\DeleteBulkAction;
 use Filament\Tables\Actions\RestoreBulkAction;
 class CategoryResource extends Resource
 {
+
+    public static function canViewAny(): bool
+    {
+        return FilamentAuth::isAdmin();
+    }
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return FilamentAuth::isAdmin();
+    }
+
     protected static ?string $model = Category::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-tag';

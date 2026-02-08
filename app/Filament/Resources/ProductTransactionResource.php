@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\ProductSize;
 use App\Models\ProductTransaction;
 use App\Models\PromoCode;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Forms;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
@@ -18,24 +19,28 @@ use Filament\Forms\Form;
 use Filament\Forms\Get;
 use Filament\Forms\Set;
 // Reactive
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Actions\Action;
 // UI Forms
 use Filament\Tables\Actions\DeleteAction;
 use Filament\Tables\Actions\EditAction;
+use pxlrbt\FilamentExcel\Actions\Tables\ExportBulkAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 // UI Tables
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 // Stepper
 use Filament\Forms\Components\Wizard;
 use Filament\Forms\Components\Wizard\Step;
-
+use pxlrbt\FilamentExcel\Exports\ExcelExport;
+use pxlrbt\FilamentExcel\Columns\Column;
 class ProductTransactionResource extends Resource
 {
     protected static ?string $model = ProductTransaction::class;
@@ -43,24 +48,24 @@ class ProductTransactionResource extends Resource
     protected static ?string $navigationIcon = 'heroicon-o-shopping-cart';
 
     // Every Method Triggered
-    protected static function booted()
-    {
-        static::created(function ($transaction) {
-            $product = Product::lockForUpdate()->find($transaction->product_id);
+    // protected static function booted()
+    // {
+    //     static::created(function ($transaction) {
+    //         $product = Product::lockForUpdate()->find($transaction->product_id);
 
-            if ($product) {
-                $product->decrement('stock', $transaction->quantity);
-            }
-        });
+    //         if ($product) {
+    //             $product->decrement('stock', $transaction->quantity);
+    //         }
+    //     });
 
-        static::deleted(function ($transaction) {
-            $product = Product::lockForUpdate()->find($transaction->product_id);
+    //     static::deleted(function ($transaction) {
+    //         $product = Product::lockForUpdate()->find($transaction->product_id);
 
-            if ($product) {
-                $product->increment('stock', $transaction->quantity);
-            }
-        });
-    }
+    //         if ($product) {
+    //             $product->increment('stock', $transaction->quantity);
+    //         }
+    //     });
+    // }
 
     public static function form(Form $form): Form
     {
@@ -110,14 +115,15 @@ class ProductTransactionResource extends Resource
                                         // GET Product_Id that related to stock
                                         $products = Product::find($get('product_id'));
 
-                                        // CurrentQty is to check is the quantity 0 or not
-                                        $currentQty = $record?->quantity ?? 0;
-                                        // Is available
-                                        $available = $products->stock + $currentQty;
 
-                                        // if quantity is better than stock, the stock is available
-                                        if ($value > $available) {
-                                            $fail("Current Stock is {$available}");
+
+                                        // CurrentQty is to check is the quantity 0 or not
+                                        if (!$products) {
+                                            return;
+                                        }
+
+                                        if ($value > $products->stock) {
+                                            $fail("Stock available only {$products->stock}");
                                         }
                                     };
                                 })
@@ -328,7 +334,20 @@ class ProductTransactionResource extends Resource
                             ->when($data['c_until'], fn($q, $date) => $q->whereDate('created_at', '<=', $date));
                     }),
             ])
+
             ->actions([
+                Action::make('download-pdf')
+                    ->label('Generate Report')
+                    ->action(function (ProductTransaction $record) {
+                        $pdf = Pdf::loadView('pdf.product-transaction', [
+                            'trx' => $record
+                        ]);
+
+                        return response()->streamDownload(
+                            fn() => print ($pdf->output()),
+                            $record->booking_trx_id . '.pdf'
+                        );
+                    }),
                 EditAction::make()->visible(fn(ProductTransaction $record) => !$record->is_paid),
                 DeleteAction::make()
                     // Visible if paid is pending
@@ -354,7 +373,10 @@ class ProductTransactionResource extends Resource
                     ->color('info')
                     ->url(fn(ProductTransaction $record) => asset('storage/' . $record->proof))
                     ->openUrlInNewTab()
-                    ->visible(fn(ProductTransaction $record) => !empty($record->proof)),
+                    ->visible(
+                        fn(ProductTransaction $record) =>
+                        is_string($record->proof) && $record->proof !== ''
+                    ),
                 // Confirm is it paid or not
                 Action::make('approve')
                     ->label('Approve')
@@ -365,13 +387,37 @@ class ProductTransactionResource extends Resource
 
                     // Change the state of is_paid from false == pending and to true == paid
                     ->action(function (ProductTransaction $record) {
-                        $record->update([
-                            'is_paid' => true,
-                        ]);
+                        DB::transaction(function () use ($record) {
+                            $product = Product::lockForUpdate()->findOrFail($record->product_id);
+
+                            if ($product->stock < $record->quantity) {
+                                throw new \Exception('Stok tidak mencukupi');
+                            }
+
+                            $product->decrement('stock', $record->quantity);
+
+                            $record->update([
+                                'is_paid' => true,
+                            ]);
+                        });
                     }),
             ])
             ->bulkActions([
+
                 Tables\Actions\BulkActionGroup::make([
+                    ExportBulkAction::make()->exports([
+                        ExcelExport::make()
+                            ->fromTable()
+                            ->withColumns([
+                                Column::make('booking_trx_id')->heading('TRX ID'),
+                                Column::make('name')->heading('Customer'),
+                                Column::make('email'),
+                                Column::make('quantity'),
+                                Column::make('grand_total_amount')->heading('Total'),
+                                Column::make('is_paid')->heading('Paid'),
+                                Column::make('created_at')->heading('Created At'),
+                            ]),
+                    ]),
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
             ]);

@@ -54,23 +54,23 @@ protected function getHeaderActions(): array
         }
     }
 
-    protected function mutateFormDataBeforeSave(array $data): array
-    {
-        $record = $this->record;
+    // protected function mutateFormDataBeforeSave(array $data): array
+    // {
+    //     $record = $this->record;
 
-        $product = Product::lockForUpdate()->find($record->product_id);
+    //     $product = Product::lockForUpdate()->find($record->product_id);
 
-        $oldQty = $record->quantity;
-        $newQty = $data['quantity'];
-        $diff = $newQty - $oldQty;
+    //     $oldQty = $record->quantity;
+    //     $newQty = $data['quantity'];
+    //     $diff = $newQty - $oldQty;
 
-        if ($diff > 0 && $diff > $product->stock) {
-            throw new \Exception('Stok tidak mencukupi');
-        }
+    //     if ($diff > 0 && $diff > $product->stock) {
+    //         throw new \Exception('Stok tidak mencukupi');
+    //     }
 
-        $product->decrement('stock', $diff);
+    //     $product->decrement('stock', $diff);
 
-        return $data;
-    }
+    //     return $data;
+    // }
 
 }

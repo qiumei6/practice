@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\BrandResource\Pages;
 use App\Filament\Resources\BrandResource\RelationManagers;
 use App\Models\Brand;
+use App\Support\FilamentAuth;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -39,8 +40,18 @@ use Filament\Tables\Filters\TrashedFilter;
 
 
 
+
 class BrandResource extends Resource
 {
+    public static function canViewAny(): bool
+    {
+        return FilamentAuth::isAdmin();
+    }
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return FilamentAuth::isAdmin();
+    }
     protected static ?string $model = Brand::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-star';

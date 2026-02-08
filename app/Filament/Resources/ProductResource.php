@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\ProductResource\Pages;
 use App\Filament\Resources\ProductResource\RelationManagers;
 use App\Models\Product;
+use App\Support\FilamentAuth;
 use Filament\Forms;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Form;
@@ -47,6 +48,16 @@ use Filament\Tables\Actions\RestoreBulkAction;
 
 class ProductResource extends Resource
 {
+
+    public static function canViewAny(): bool
+    {
+        return FilamentAuth::isAdmin();
+    }
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return FilamentAuth::isAdmin();
+    }
     protected static ?string $model = Product::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-shopping-bag';
