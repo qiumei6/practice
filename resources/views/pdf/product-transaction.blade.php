@@ -10,6 +10,7 @@
             font-family: Arial, Helvetica, sans-serif;
             font-size: 13px;
             color: #333;
+            background: #065f46;
         }
 
         .container {
