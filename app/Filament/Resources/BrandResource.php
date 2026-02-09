@@ -53,6 +53,11 @@ class BrandResource extends Resource
         return auth()->user()?->hasRole(['', 'admin']);
     }
 
+    public static function canDelete($record): bool
+    {
+        return auth()->user()?->hasRole(['', '']);
+    }
+
 
     protected static ?string $model = Brand::class;
 
@@ -94,7 +99,8 @@ class BrandResource extends Resource
                 EditAction::make()
                     ->hidden(fn() => auth()->user()?->hasRole('super_admin')), // Edit Actions
                 RestoreAction::make(), // Restore Data Actions
-                DeleteAction::make() // Delete Actions
+                DeleteAction::make()
+                    ->hidden(fn() => auth()->user()?->hasRole(['super_admin'])) // Delete Actions
             ])
             ->bulkActions([
                 BulkActionGroup::make([
