@@ -39,8 +39,21 @@ use Filament\Tables\Filters\TrashedFilter;
 
 
 
+
 class BrandResource extends Resource
 {
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return auth()->user()->hasRole('super_admin');
+    }
+
+    public static function canEdit($record): bool
+    {
+        return auth()->user()?->hasRole(['', 'admin']);
+    }
+
+
     protected static ?string $model = Brand::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-star';
@@ -78,7 +91,8 @@ class BrandResource extends Resource
                 TrashedFilter::make()
             ])
             ->actions([
-                EditAction::make(), // Edit Actions
+                EditAction::make()
+                    ->hidden(fn() => auth()->user()?->hasRole('super_admin')), // Edit Actions
                 RestoreAction::make(), // Restore Data Actions
                 DeleteAction::make() // Delete Actions
             ])
